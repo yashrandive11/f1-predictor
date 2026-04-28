@@ -1,133 +1,104 @@
 "use client";
 import { useEffect, useState, useCallback } from "react";
-import { motion } from "framer-motion";
-import { RefreshCw, AlertCircle, Trophy, Calendar } from "lucide-react";
-import PredictionCard from "@/components/PredictionCard";
-import MetricsPanel from "@/components/MetricsPanel";
-import { fetchJSON, PredictionsResponse, HealthResponse, MOCK_PREDICTIONS } from "@/lib/api";
-import { FLAG_EMOJI } from "@/lib/constants";
+import { fetchJSON } from "@/lib/api";
+import { useLiveStream } from "@/hooks/useLiveStream";
+import { useWeekend } from "@/hooks/useWeekend";
+import TrackMap from "@/components/TrackMap";
+import SessionPanel from "@/components/SessionPanel";
+import PredictionsPanel from "@/components/PredictionsPanel";
+import CountdownTimer from "@/components/CountdownTimer";
+import type { Driver, LivePositionsResponse, CarPosition, Prediction, PredictionsResponse } from "@/lib/types";
 
-export default function HomePage() {
-  const [data, setData] = useState<PredictionsResponse | null>(null);
-  const [health, setHealth] = useState<HealthResponse | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-  const [lastRefresh, setLastRefresh] = useState<Date>(new Date());
+export default function DockPage() {
+  const { positions: ssePositions, sessionState, isLive, isConnected } = useLiveStream();
+  const { race, sessions, nextSession } = useWeekend();
+  const [drivers, setDrivers] = useState<Driver[]>([]);
+  const [seedPositions, setSeedPositions] = useState<Map<number, CarPosition>>(new Map());
+  const [predictions, setPredictions] = useState<Prediction[]>([]);
 
-  const load = useCallback(async () => {
-    setLoading(true);
-    setError(null);
-    try {
-      const [preds, h] = await Promise.all([
-        fetchJSON<PredictionsResponse>("/api/predictions"),
-        fetchJSON<HealthResponse>("/api/health"),
-      ]);
-      setData(preds);
-      setHealth(h);
-    } catch (e) {
-      setError("Backend offline — showing demo predictions");
-      setData({
-        race: { round: 1, name: "Australian Grand Prix", circuit_id: "albert_park", location: "Melbourne, Australia", date: "2026-03-15", country: "AU" },
-        phase: "pre_season",
-        predictions: MOCK_PREDICTIONS as PredictionsResponse["predictions"],
-        qualifying_results: [],
-        live_session: null,
-        last_updated: null,
-      });
-    } finally {
-      setLoading(false);
-      setLastRefresh(new Date());
-    }
+  // SSE positions take priority over seed positions
+  const positions: Map<number, CarPosition> = ssePositions.size > 0 ? ssePositions : seedPositions;
+
+  useEffect(() => {
+    fetchJSON<{ drivers: Driver[] }>("/api/drivers")
+      .then((r) => setDrivers(r.drivers))
+      .catch(() => {});
   }, []);
 
   useEffect(() => {
-    load();
-    const id = setInterval(load, 15000);
-    return () => clearInterval(id);
-  }, [load]);
+    fetchJSON<LivePositionsResponse>("/api/live/positions")
+      .then((r) => {
+        const m = new Map<number, CarPosition>();
+        r.positions.forEach((p) => m.set(p.driver_number, p));
+        setSeedPositions(m);
+      })
+      .catch(() => {});
+  }, []);
 
-  const predictions = data?.predictions || [];
-  const race = data?.race;
+  const loadPredictions = useCallback(async () => {
+    try {
+      const r = await fetchJSON<PredictionsResponse>("/api/predictions");
+      setPredictions(r.predictions ?? []);
+    } catch {}
+  }, []);
+
+  useEffect(() => {
+    loadPredictions();
+    const id = setInterval(loadPredictions, 15_000);
+    return () => clearInterval(id);
+  }, [loadPredictions]);
 
   return (
-    <div className="space-y-8">
-      {/* Hero section */}
-      <div className="space-y-2">
-        <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="flex items-center justify-between flex-wrap gap-4">
-          <div>
-            <h1 className="text-3xl font-bold text-white">Race Predictions</h1>
-            {race && (
-              <p className="text-white/60 mt-1 flex items-center gap-2">
-                <Calendar className="h-4 w-4" />
-                <span>{FLAG_EMOJI[race.country] || ""} {race.name}</span>
-                <span className="text-white/30">•</span>
-                <span>{new Date(race.date).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" })}</span>
-                {data?.live_session?.live && (
-                  <span className="rounded-full bg-green-900/50 px-2 py-0.5 text-xs text-green-400 border border-green-500/30">LIVE</span>
-                )}
-              </p>
+    <div className="flex h-screen w-screen overflow-hidden bg-[#0a0a0a]">
+      {/* Left panel */}
+      <div className="w-[20%] min-w-[200px] max-w-[280px] h-full shrink-0">
+        <SessionPanel
+          race={race}
+          sessions={sessions}
+          sessionState={sessionState}
+          isLive={isLive}
+          isConnected={isConnected}
+        />
+      </div>
+
+      {/* Center: track map */}
+      <div className="flex-1 relative h-full overflow-hidden">
+        {/* Header bar */}
+        <div className="absolute top-0 left-0 right-0 z-10 flex items-center justify-between px-4 py-2 bg-gradient-to-b from-black/60 to-transparent pointer-events-none">
+          <div className="text-white/80 text-sm font-semibold">
+            {race ? `${race.name} · Round ${race.round}` : "F1 Dock 2026"}
+          </div>
+          <div className="flex items-center gap-2">
+            {isLive && (
+              <span className="text-xs bg-red-600 text-white px-2 py-0.5 rounded-full font-bold animate-pulse">
+                LIVE
+              </span>
+            )}
+            {!isConnected && (
+              <span className="text-xs text-yellow-400/70">Reconnecting…</span>
             )}
           </div>
-          <div className="flex items-center gap-3">
-            <span className="text-xs text-white/30">
-              Updated {lastRefresh.toLocaleTimeString()}
-            </span>
-            <button
-              onClick={load}
-              className="flex items-center gap-2 rounded-lg border border-white/20 bg-white/5 px-3 py-2 text-sm text-white/70 hover:bg-white/10 hover:text-white transition-colors"
-            >
-              <RefreshCw className={`h-4 w-4 ${loading ? "animate-spin" : ""}`} />
-              Refresh
-            </button>
-          </div>
-        </motion.div>
+        </div>
 
-        {error && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            className="flex items-center gap-2 rounded-lg border border-yellow-500/30 bg-yellow-950/20 px-4 py-2 text-sm text-yellow-300"
-          >
-            <AlertCircle className="h-4 w-4 shrink-0" />
-            {error}
-          </motion.div>
+        <TrackMap
+          circuitId={race?.circuit_id}
+          positions={positions}
+          drivers={drivers}
+          predictions={predictions}
+          isLive={isLive}
+        />
+
+        {/* Countdown overlay when no session is live */}
+        {!isLive && (
+          <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
+            <CountdownTimer nextSession={nextSession} />
+          </div>
         )}
       </div>
 
-      {/* Model metrics */}
-      {health?.metrics && <MetricsPanel metrics={health.metrics} />}
-
-      {/* Phase badge */}
-      {data?.phase && (
-        <div className="flex items-center gap-2">
-          <span className="rounded-full border border-white/20 bg-white/5 px-3 py-1 text-xs text-white/60 capitalize">
-            Phase: {data.phase.replace(/_/g, " ")}
-          </span>
-          {predictions.length > 0 && (
-            <span className="text-xs text-white/30">{predictions.length} drivers ranked</span>
-          )}
-        </div>
-      )}
-
-      {/* Predictions list */}
-      <div className="space-y-3">
-        <div className="flex items-center gap-2 text-sm text-white/50">
-          <Trophy className="h-4 w-4 text-yellow-400" />
-          <span>Winner Probability Ranking</span>
-        </div>
-        {loading && predictions.length === 0 ? (
-          <div className="space-y-3">
-            {Array.from({ length: 8 }).map((_, i) => (
-              <div key={i} className="h-16 animate-pulse rounded-xl bg-white/5" />
-            ))}
-          </div>
-        ) : (
-          <div className="space-y-2">
-            {predictions.map((p, i) => (
-              <PredictionCard key={p.driver_id} prediction={p} rank={i + 1} />
-            ))}
-          </div>
-        )}
+      {/* Right panel */}
+      <div className="w-[20%] min-w-[200px] max-w-[280px] h-full shrink-0">
+        <PredictionsPanel />
       </div>
     </div>
   );
