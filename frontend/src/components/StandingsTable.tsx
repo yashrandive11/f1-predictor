@@ -51,8 +51,8 @@ export default function StandingsTable({ standings, drivers }: Props) {
             return (
               <tr
                 key={s.driver_id}
-                className="border-b border-white/5 hover:bg-white/5 transition-colors"
-                style={accent ? { borderLeft: `2px solid ${accent}` } : { borderLeft: "2px solid transparent" }}
+                className="border-b border-white/5 border-l-2 hover:bg-white/5 transition-colors"
+                style={{ borderLeftColor: accent ?? "transparent" }}
               >
                 <td
                   className="py-2 pr-4 pl-3 font-mono font-bold"
