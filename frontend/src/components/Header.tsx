@@ -13,7 +13,13 @@ interface Props {
 function useUtcClock() {
   const [time, setTime] = useState("");
   useEffect(() => {
-    const tick = () => setTime(new Date().toUTCString().slice(17, 25) + " UTC");
+    const tick = () => {
+      const now = new Date();
+      const h = now.getUTCHours().toString().padStart(2, "0");
+      const m = now.getUTCMinutes().toString().padStart(2, "0");
+      const s = now.getUTCSeconds().toString().padStart(2, "0");
+      setTime(`${h}:${m}:${s} UTC`);
+    };
     tick();
     const id = setInterval(tick, 1000);
     return () => clearInterval(id);
