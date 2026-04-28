@@ -1,38 +1,16 @@
 "use client";
-import { useEffect, useState, useCallback } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { fetchJSON } from "@/lib/api";
 import { getTeamColor } from "@/lib/teamColors";
-import type { PredictionsResponse, Prediction } from "@/lib/types";
+import type { Prediction } from "@/lib/types";
 
-const POLL_MS = 15_000;
+interface Props {
+  predictions: Prediction[];
+}
 
-export default function PredictionsPanel() {
-  const [predictions, setPredictions] = useState<Prediction[]>([]);
-  const [stale, setStale] = useState(false);
-
-  const load = useCallback(async () => {
-    try {
-      const res = await fetchJSON<PredictionsResponse>("/api/predictions");
-      setPredictions(res.predictions ?? []);
-      setStale(false);
-    } catch {
-      setStale(true);
-    }
-  }, []);
-
-  useEffect(() => {
-    load();
-    const id = setInterval(load, POLL_MS);
-    return () => clearInterval(id);
-  }, [load]);
-
+export default function PredictionsPanel({ predictions }: Props) {
   return (
     <aside className="flex flex-col h-full p-4 gap-3 overflow-y-auto border-l border-white/10">
-      <div className="flex items-center justify-between">
-        <div className="text-white/40 text-xs uppercase tracking-widest">Win Probability</div>
-        {stale && <span className="text-yellow-400 text-xs">Stale</span>}
-      </div>
+      <div className="text-white/40 text-xs uppercase tracking-widest">Win Probability</div>
       <div className="space-y-1">
         <AnimatePresence>
           {predictions.map((p, i) => (
@@ -48,8 +26,11 @@ export default function PredictionsPanel() {
                 className="w-1 h-6 rounded-full shrink-0"
                 style={{ backgroundColor: getTeamColor(p.constructor_id) }}
               />
-              <span className="text-white text-xs font-mono font-bold flex-1">{p.driver_code}</span>
-              <span className="text-white/60 text-xs font-mono">
+              <div className="flex-1 min-w-0">
+                <div className="text-white text-xs font-mono font-bold">{p.driver_code}</div>
+                <div className="text-white/30 text-xs truncate">{p.constructor_id.replace(/_/g, " ")}</div>
+              </div>
+              <span className="text-white/60 text-xs font-mono shrink-0">
                 {(p.win_probability * 100).toFixed(1)}%
               </span>
             </motion.div>

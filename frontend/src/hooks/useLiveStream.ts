@@ -55,8 +55,8 @@ export function useLiveStream(): LiveStreamState {
       setIsConnected(false);
       es.close();
       esRef.current = null;
-      const delay = Math.min(retryDelayRef.current, 30000);
-      retryDelayRef.current = delay * 2;
+      const delay = retryDelayRef.current;
+      retryDelayRef.current = Math.min(delay * 2, 30000);
       retryRef.current = setTimeout(connect, delay);
     };
   }, []);

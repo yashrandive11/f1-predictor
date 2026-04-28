@@ -304,10 +304,16 @@ def _derive_weekend_sessions(race: dict, state: dict) -> list[dict]:
         {"type": "qualifying", "name": "Qualifying",      "start_time": (race_dt - timedelta(hours=-3, days=1)).isoformat()},
         {"type": "race",       "name": "Race",            "start_time": race_dt.isoformat()},
     ]
+    _STYPE_MAP = {
+        "practice 1": "fp1", "practice 2": "fp2", "practice 3": "fp3",
+        "sprint qualifying": "sprint_qualifying", "qualifying": "qualifying",
+        "sprint": "sprint", "race": "race",
+    }
     live_stype = (state.get("live_session") or {}).get("type", "")
+    normalized_stype = _STYPE_MAP.get(live_stype.lower(), live_stype.lower())
     for s in sessions:
         dt = datetime.fromisoformat(s["start_time"])
-        if live_stype and live_stype.lower() == s["type"]:
+        if normalized_stype and normalized_stype == s["type"]:
             s["status"] = "live"
         else:
             s["status"] = status(dt)
@@ -371,9 +377,10 @@ async def live_stream(request: Request):
                     "status": "live",
                 }
                 yield f"event: session\ndata: {json.dumps(session_data)}\n\n"
+                await asyncio.sleep(0.5)
             else:
                 yield f"event: heartbeat\ndata: {json.dumps({'ts': datetime.utcnow().isoformat()})}\n\n"
-            await asyncio.sleep(0.5)
+                await asyncio.sleep(30)
 
     return StreamingResponse(
         generator(),
