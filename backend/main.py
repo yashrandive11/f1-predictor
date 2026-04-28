@@ -1,11 +1,11 @@
 """FastAPI backend for F1 Predictor."""
+import asyncio
 import json
 import logging
 from contextlib import asynccontextmanager
-from datetime import datetime
+from datetime import datetime, timedelta, timezone
 from typing import Any
 
-import asyncio
 from fastapi import FastAPI, HTTPException, BackgroundTasks, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import StreamingResponse
@@ -287,7 +287,6 @@ async def live_positions():
 
 # ---- Weekend schedule ----
 def _derive_weekend_sessions(race: dict, state: dict) -> list[dict]:
-    from datetime import datetime, timedelta, timezone
     race_dt = datetime.fromisoformat(race["date"]).replace(hour=13, minute=0, tzinfo=timezone.utc)
     now = datetime.now(timezone.utc)
 
@@ -308,7 +307,7 @@ def _derive_weekend_sessions(race: dict, state: dict) -> list[dict]:
     live_stype = (state.get("live_session") or {}).get("type", "")
     for s in sessions:
         dt = datetime.fromisoformat(s["start_time"])
-        if live_stype and live_stype in s["type"]:
+        if live_stype and live_stype.lower() == s["type"]:
             s["status"] = "live"
         else:
             s["status"] = status(dt)
@@ -332,6 +331,7 @@ def get_weekend():
 @app.get("/api/live/stream")
 async def live_stream(request: Request):
     async def generator():
+        cached_bounds: dict = {}
         while True:
             if await request.is_disconnected():
                 break
@@ -340,27 +340,30 @@ async def live_stream(request: Request):
             if live_session and live_session.get("live"):
                 from openf1_client import get_car_positions
                 session_key = live_session["key"]
-                raw = await get_car_positions(session_key)
                 race = get_current_race()
+                raw = await get_car_positions(session_key)
                 if raw and race:
-                    track_file = TRACK_PATHS_DIR / f"{race['circuit_id']}.json"
-                    if track_file.exists():
-                        bounds = json.loads(track_file.read_text()).get("bounds", {})
-                        x_min = bounds.get("x_min", 0)
-                        x_max = bounds.get("x_max", 1)
-                        y_min = bounds.get("y_min", 0)
-                        y_max = bounds.get("y_max", 1)
-                        x_range = (x_max - x_min) or 1.0
-                        y_range = (y_max - y_min) or 1.0
-                        for entry in raw:
-                            if entry.get("x") is not None and entry.get("y") is not None:
-                                pos = {
-                                    "driver_number": entry["driver_number"],
-                                    "x": round((entry["x"] - x_min) / x_range, 6),
-                                    "y": round((entry["y"] - y_min) / y_range, 6),
-                                    "session_type": live_session.get("type", "unknown"),
-                                }
-                                yield f"event: position\ndata: {json.dumps(pos)}\n\n"
+                    circuit_id = race["circuit_id"]
+                    if circuit_id not in cached_bounds:
+                        track_file = TRACK_PATHS_DIR / f"{circuit_id}.json"
+                        if track_file.exists():
+                            cached_bounds[circuit_id] = json.loads(track_file.read_text()).get("bounds", {})
+                    bounds = cached_bounds.get(circuit_id, {})
+                    x_min = bounds.get("x_min", 0)
+                    x_max = bounds.get("x_max", 1)
+                    y_min = bounds.get("y_min", 0)
+                    y_max = bounds.get("y_max", 1)
+                    x_range = (x_max - x_min) or 1.0
+                    y_range = (y_max - y_min) or 1.0
+                    for entry in raw:
+                        if entry.get("x") is not None and entry.get("y") is not None:
+                            pos = {
+                                "driver_number": entry["driver_number"],
+                                "x": round((entry["x"] - x_min) / x_range, 6),
+                                "y": round((entry["y"] - y_min) / y_range, 6),
+                                "session_type": live_session.get("type", "unknown"),
+                            }
+                            yield f"event: position\ndata: {json.dumps(pos)}\n\n"
                 session_data = {
                     "type": live_session.get("type", "unknown"),
                     "lap": state.get("current_lap", 0),

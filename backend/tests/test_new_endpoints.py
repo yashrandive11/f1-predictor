@@ -10,10 +10,11 @@ def get_client():
 
 
 def test_get_track_path_known_circuit(tmp_path, monkeypatch):
-    from config import TRACK_PATHS_DIR
+    monkeypatch.setattr("config.TRACK_PATHS_DIR", tmp_path)
+    import main
+    monkeypatch.setattr(main, "TRACK_PATHS_DIR", tmp_path)
     fake = {"circuit_id": "bahrain", "name": "Bahrain", "points": [[0.1, 0.2]], "bounds": {"x_min": 0, "x_max": 1, "y_min": 0, "y_max": 1}}
-    track_file = TRACK_PATHS_DIR / "bahrain.json"
-    track_file.write_text(json.dumps(fake))
+    (tmp_path / "bahrain.json").write_text(json.dumps(fake))
     client = get_client()
     r = client.get("/api/tracks/bahrain")
     assert r.status_code == 200
