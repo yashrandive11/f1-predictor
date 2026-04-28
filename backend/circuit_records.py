@@ -1,0 +1,28 @@
+"""Hard-coded all-time F1 lap records per circuit."""
+
+CIRCUIT_RECORDS = {
+    "albert_park":   {"name": "Albert Park",        "driver": "M. Schumacher", "time": "1:24.125", "year": 2004},
+    "bahrain":       {"name": "Bahrain",             "driver": "P. de la Rosa",  "time": "1:31.447", "year": 2005},
+    "jeddah":        {"name": "Jeddah",              "driver": "L. Hamilton",    "time": "1:30.734", "year": 2021},
+    "suzuka":        {"name": "Suzuka",              "driver": "K. Räikkönen",   "time": "1:31.540", "year": 2005},
+    "shanghai":      {"name": "Shanghai",            "driver": "M. Schumacher",  "time": "1:32.238", "year": 2004},
+    "miami":         {"name": "Miami",               "driver": "M. Verstappen",  "time": "1:29.708", "year": 2023},
+    "imola":         {"name": "Imola",               "driver": "R. Barrichello", "time": "1:20.411", "year": 2004},
+    "monaco":        {"name": "Monaco",              "driver": "R. Barrichello", "time": "1:14.439", "year": 2004},
+    "barcelona":     {"name": "Barcelona",           "driver": "M. Verstappen",  "time": "1:16.330", "year": 2023},
+    "villeneuve":    {"name": "Montreal",            "driver": "V. Bottas",      "time": "1:13.078", "year": 2019},
+    "red_bull_ring": {"name": "Red Bull Ring",       "driver": "C. Sainz",       "time": "1:05.619", "year": 2020},
+    "silverstone":   {"name": "Silverstone",         "driver": "M. Verstappen",  "time": "1:27.097", "year": 2020},
+    "hungaroring":   {"name": "Hungaroring",         "driver": "L. Hamilton",    "time": "1:16.627", "year": 2020},
+    "spa":           {"name": "Spa-Francorchamps",   "driver": "V. Bottas",      "time": "1:46.286", "year": 2018},
+    "zandvoort":     {"name": "Zandvoort",           "driver": "L. Hamilton",    "time": "1:11.097", "year": 2021},
+    "monza":         {"name": "Monza",               "driver": "R. Barrichello", "time": "1:21.046", "year": 2004},
+    "baku":          {"name": "Baku",                "driver": "C. Leclerc",     "time": "1:43.009", "year": 2019},
+    "marina_bay":    {"name": "Singapore",           "driver": "K. Räikkönen",   "time": "1:35.867", "year": 2018},
+    "cota":          {"name": "Circuit of the Americas", "driver": "C. Leclerc", "time": "1:36.169", "year": 2019},
+    "rodriguez":     {"name": "Mexico City",         "driver": "V. Bottas",      "time": "1:17.774", "year": 2021},
+    "interlagos":    {"name": "Interlagos",          "driver": "V. Bottas",      "time": "1:10.540", "year": 2018},
+    "las_vegas":     {"name": "Las Vegas",           "driver": "O. Piastri",     "time": "1:35.490", "year": 2023},
+    "losail":        {"name": "Lusail",              "driver": "M. Verstappen",  "time": "1:24.319", "year": 2023},
+    "yas_marina":    {"name": "Yas Marina",          "driver": "J. Button",      "time": "1:26.103", "year": 2009},
+}

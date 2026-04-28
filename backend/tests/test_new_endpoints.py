@@ -52,3 +52,26 @@ def test_weekend_returns_structure():
         assert "name" in s
         assert "start_time" in s
         assert "status" in s
+
+
+def test_race_results_endpoint():
+    client = get_client()
+    r = client.get("/api/stats/race-results")
+    assert r.status_code == 200
+    data = r.json()
+    assert "results" in data
+    assert isinstance(data["results"], list)
+
+
+def test_circuit_records_endpoint():
+    client = get_client()
+    r = client.get("/api/stats/circuit-records")
+    assert r.status_code == 200
+    data = r.json()
+    assert "records" in data
+    assert "bahrain" in data["records"]
+    rec = data["records"]["bahrain"]
+    assert "name" in rec
+    assert "driver" in rec
+    assert "time" in rec
+    assert "year" in rec

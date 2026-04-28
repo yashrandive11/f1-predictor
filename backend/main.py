@@ -233,6 +233,26 @@ def driver_stats():
     return {"standings": sorted(stats.values(), key=lambda x: x["points"], reverse=True)}
 
 
+@app.get("/api/stats/race-results")
+def race_results():
+    completed = get_completed_races()
+    enriched = []
+    for race in completed:
+        cal_race = next((r for r in CALENDAR_2026 if r["round"] == race.get("round")), None)
+        enriched.append({
+            **race,
+            "name": cal_race["name"] if cal_race else f"Round {race.get('round')}",
+            "date": cal_race["date"] if cal_race else None,
+        })
+    return {"results": enriched}
+
+
+@app.get("/api/stats/circuit-records")
+def circuit_records_endpoint():
+    from circuit_records import CIRCUIT_RECORDS
+    return {"records": CIRCUIT_RECORDS}
+
+
 # ---- Tracks ----
 @app.get("/api/tracks/{circuit_id}")
 def get_track_path(circuit_id: str):
