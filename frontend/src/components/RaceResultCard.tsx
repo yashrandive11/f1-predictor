@@ -19,7 +19,9 @@ export default function RaceResultCard({ result, drivers }: Props) {
 
   return (
     <div className="bg-white/5 backdrop-blur-sm rounded-xl border border-white/10 p-4 shrink-0 w-[200px]">
-      <div className="text-white/40 text-xs font-mono mb-1">R{result.round}</div>
+      <span className="inline-block px-2 py-0.5 rounded-full bg-white/10 text-white/40 text-xs font-mono mb-1">
+        R{result.round}
+      </span>
       <div className="text-white font-black tracking-tight text-sm leading-tight mb-1">
         {result.name ?? result.circuit_id.replace(/_/g, " ")}
       </div>
