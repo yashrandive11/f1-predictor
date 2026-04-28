@@ -44,9 +44,11 @@ def add_completed_race(race_data: dict):
 
 
 def get_current_race() -> dict | None:
-    state = get_state()
-    rnd = state.get("current_round", 1)
-    return next((r for r in CALENDAR_2026 if r["round"] == rnd), None)
+    today = date.today()
+    upcoming = [r for r in CALENDAR_2026 if date.fromisoformat(r["date"]) >= today]
+    if upcoming:
+        return min(upcoming, key=lambda r: r["date"])
+    return CALENDAR_2026[-1] if CALENDAR_2026 else None
 
 
 def advance_to_next_race():
