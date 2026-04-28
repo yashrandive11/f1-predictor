@@ -19,6 +19,7 @@ from state_manager import (
 )
 from predictor import F1Predictor
 from scheduler import start_scheduler, stop_scheduler, get_status as sched_status
+from circuit_records import CIRCUIT_RECORDS
 
 logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s: %(message)s")
 log = logging.getLogger("f1.api")
@@ -249,7 +250,6 @@ def race_results():
 
 @app.get("/api/stats/circuit-records")
 def circuit_records_endpoint():
-    from circuit_records import CIRCUIT_RECORDS
     return {"records": CIRCUIT_RECORDS}
 
 
