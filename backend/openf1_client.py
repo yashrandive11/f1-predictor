@@ -74,11 +74,12 @@ async def is_session_live(session_key: int) -> bool:
 
 
 async def get_car_positions(session_key: int) -> list:
-    """Fetch latest location for all drivers; returns one entry per driver (most recent)."""
+    """Fetch latest location for all drivers; returns one entry per driver (most recent by date)."""
     try:
         data = await _get("/location", {"session_key": session_key})
+        sorted_data = sorted(data, key=lambda e: e.get("date", ""))
         latest: dict[int, dict] = {}
-        for entry in data:
+        for entry in sorted_data:
             d = entry.get("driver_number")
             if d:
                 latest[d] = entry
