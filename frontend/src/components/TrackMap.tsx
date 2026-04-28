@@ -72,24 +72,25 @@ export default function TrackMap({ circuitId, positions, drivers, predictions, i
         width={svgSize.w}
         height={svgSize.h}
         className="w-full h-full"
-        style={{ opacity: isLive ? 1 : 0.4 }}
+        style={{ opacity: isLive ? 1 : 0.5 }}
       >
-        {/* Track outline — two strokes for depth effect */}
+        {/* Track base layer */}
         {trackPoints.length > 0 && (
           <polyline
             points={polylineStr}
             fill="none"
-            stroke="#444"
-            strokeWidth={12}
+            stroke="rgba(255,255,255,0.08)"
+            strokeWidth={14}
             strokeLinecap="round"
             strokeLinejoin="round"
           />
         )}
+        {/* Track surface layer */}
         {trackPoints.length > 0 && (
           <polyline
             points={polylineStr}
             fill="none"
-            stroke="#666"
+            stroke="rgba(255,255,255,0.20)"
             strokeWidth={8}
             strokeLinecap="round"
             strokeLinejoin="round"
@@ -109,6 +110,7 @@ export default function TrackMap({ circuitId, positions, drivers, predictions, i
               color={getTeamColor(driver.constructor_id)}
               cx={pos.x * svgSize.w}
               cy={pos.y * svgSize.h}
+              isLive={isLive}
               prediction={predictions.find((p) => p.driver_id === driver.driver_id)}
               onHover={handleHover}
             />
@@ -119,18 +121,20 @@ export default function TrackMap({ circuitId, positions, drivers, predictions, i
       {/* Hover tooltip */}
       {tooltip && tooltipDriver && (
         <div
-          className="absolute z-20 pointer-events-none bg-black/90 border border-white/20 rounded-lg px-3 py-2 text-xs text-white min-w-[140px]"
+          className="absolute z-20 pointer-events-none bg-black/80 backdrop-blur-sm border border-white/10 rounded-lg px-3 py-2 text-xs text-white min-w-[140px]"
           style={{
             left: Math.min(tooltip.x + 16, svgSize.w - 160),
             top: Math.max(tooltip.y - 60, 8),
           }}
         >
-          <div className="font-bold text-sm">{tooltipDriver.driver_code}</div>
-          <div className="text-white/60">{tooltipDriver.driver_id.replace(/_/g, " ")}</div>
+          <div className="font-black tracking-tight text-sm">{tooltipDriver.driver_code}</div>
+          <div className="text-white/50">{tooltipDriver.driver_id.replace(/_/g, " ")}</div>
           {tooltipPred && (
             <>
-              <div className="mt-1 text-white/80">Pred: P{tooltipPred.predicted_position}</div>
-              <div className="text-white/80">Win: {(tooltipPred.win_probability * 100).toFixed(1)}%</div>
+              <div className="mt-1 text-white/70 font-mono">P{tooltipPred.predicted_position}</div>
+              <div className="text-white/70 font-mono">
+                {(tooltipPred.win_probability * 100).toFixed(1)}% win
+              </div>
             </>
           )}
         </div>
