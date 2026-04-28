@@ -5,11 +5,13 @@ from contextlib import asynccontextmanager
 from datetime import datetime
 from typing import Any
 
-from fastapi import FastAPI, HTTPException, BackgroundTasks
+import asyncio
+from fastapi import FastAPI, HTTPException, BackgroundTasks, Request
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import StreamingResponse
 from pydantic import BaseModel
 
-from config import ALLOWED_ORIGINS, MODEL_DIR
+from config import ALLOWED_ORIGINS, MODEL_DIR, TRACK_PATHS_DIR
 from calendar_2026 import CALENDAR_2026, GRID_2026
 from state_manager import (
     get_state, save_state, get_completed_races,
@@ -229,3 +231,149 @@ def driver_stats():
             stats[d]["podiums"] += 1 if pos <= 3 else 0
             stats[d]["races"] += 1
     return {"standings": sorted(stats.values(), key=lambda x: x["points"], reverse=True)}
+
+
+# ---- Tracks ----
+@app.get("/api/tracks/{circuit_id}")
+def get_track_path(circuit_id: str):
+    path = TRACK_PATHS_DIR / f"{circuit_id}.json"
+    if not path.exists():
+        raise HTTPException(404, f"Track path not found for circuit: {circuit_id}")
+    return json.loads(path.read_text())
+
+
+# ---- Live positions snapshot ----
+@app.get("/api/live/positions")
+async def live_positions():
+    state = get_state()
+    live_session = state.get("live_session")
+    positions = []
+    is_live = False
+    session_type = None
+
+    if live_session and live_session.get("live"):
+        from openf1_client import get_car_positions
+        session_key = live_session["key"]
+        raw = await get_car_positions(session_key)
+        race = get_current_race()
+        if raw and race:
+            track_file = TRACK_PATHS_DIR / f"{race['circuit_id']}.json"
+            if track_file.exists():
+                bounds = json.loads(track_file.read_text()).get("bounds", {})
+                x_min = bounds.get("x_min", 0)
+                x_max = bounds.get("x_max", 1)
+                y_min = bounds.get("y_min", 0)
+                y_max = bounds.get("y_max", 1)
+                x_range = (x_max - x_min) or 1.0
+                y_range = (y_max - y_min) or 1.0
+                for entry in raw:
+                    if entry.get("x") is not None and entry.get("y") is not None:
+                        positions.append({
+                            "driver_number": entry["driver_number"],
+                            "x": (entry["x"] - x_min) / x_range,
+                            "y": (entry["y"] - y_min) / y_range,
+                            "session_type": live_session.get("type", "unknown"),
+                        })
+        is_live = True
+        session_type = live_session.get("type")
+
+    return {
+        "positions": positions,
+        "is_live": is_live,
+        "session_type": session_type,
+        "session_key": live_session.get("key") if live_session else None,
+    }
+
+
+# ---- Weekend schedule ----
+def _derive_weekend_sessions(race: dict, state: dict) -> list[dict]:
+    from datetime import datetime, timedelta, timezone
+    race_dt = datetime.fromisoformat(race["date"]).replace(hour=13, minute=0, tzinfo=timezone.utc)
+    now = datetime.now(timezone.utc)
+
+    def status(dt: datetime) -> str:
+        if dt > now:
+            return "upcoming"
+        if (now - dt).total_seconds() < 7200:
+            return "live"
+        return "completed"
+
+    sessions = [
+        {"type": "fp1",        "name": "Free Practice 1", "start_time": (race_dt - timedelta(days=2, hours=3, minutes=30)).isoformat()},
+        {"type": "fp2",        "name": "Free Practice 2", "start_time": (race_dt - timedelta(days=2)).isoformat()},
+        {"type": "fp3",        "name": "Free Practice 3", "start_time": (race_dt - timedelta(days=1, hours=0, minutes=30)).isoformat()},
+        {"type": "qualifying", "name": "Qualifying",      "start_time": (race_dt - timedelta(hours=-3, days=1)).isoformat()},
+        {"type": "race",       "name": "Race",            "start_time": race_dt.isoformat()},
+    ]
+    live_stype = (state.get("live_session") or {}).get("type", "")
+    for s in sessions:
+        dt = datetime.fromisoformat(s["start_time"])
+        if live_stype and live_stype in s["type"]:
+            s["status"] = "live"
+        else:
+            s["status"] = status(dt)
+    return sessions
+
+
+@app.get("/api/weekend")
+def get_weekend():
+    race = get_current_race()
+    if not race:
+        return {"race": None, "sessions": [], "current_session": None, "next_session": None}
+    state = get_state()
+    sessions = _derive_weekend_sessions(race, state)
+    current = next((s for s in sessions if s["status"] == "live"), None)
+    upcoming = [s for s in sessions if s["status"] == "upcoming"]
+    next_session = upcoming[0] if upcoming else None
+    return {"race": race, "sessions": sessions, "current_session": current, "next_session": next_session}
+
+
+# ---- SSE live stream ----
+@app.get("/api/live/stream")
+async def live_stream(request: Request):
+    async def generator():
+        while True:
+            if await request.is_disconnected():
+                break
+            state = get_state()
+            live_session = state.get("live_session")
+            if live_session and live_session.get("live"):
+                from openf1_client import get_car_positions
+                session_key = live_session["key"]
+                raw = await get_car_positions(session_key)
+                race = get_current_race()
+                if raw and race:
+                    track_file = TRACK_PATHS_DIR / f"{race['circuit_id']}.json"
+                    if track_file.exists():
+                        bounds = json.loads(track_file.read_text()).get("bounds", {})
+                        x_min = bounds.get("x_min", 0)
+                        x_max = bounds.get("x_max", 1)
+                        y_min = bounds.get("y_min", 0)
+                        y_max = bounds.get("y_max", 1)
+                        x_range = (x_max - x_min) or 1.0
+                        y_range = (y_max - y_min) or 1.0
+                        for entry in raw:
+                            if entry.get("x") is not None and entry.get("y") is not None:
+                                pos = {
+                                    "driver_number": entry["driver_number"],
+                                    "x": round((entry["x"] - x_min) / x_range, 6),
+                                    "y": round((entry["y"] - y_min) / y_range, 6),
+                                    "session_type": live_session.get("type", "unknown"),
+                                }
+                                yield f"event: position\ndata: {json.dumps(pos)}\n\n"
+                session_data = {
+                    "type": live_session.get("type", "unknown"),
+                    "lap": state.get("current_lap", 0),
+                    "total_laps": state.get("total_laps", 0),
+                    "status": "live",
+                }
+                yield f"event: session\ndata: {json.dumps(session_data)}\n\n"
+            else:
+                yield f"event: heartbeat\ndata: {json.dumps({'ts': datetime.utcnow().isoformat()})}\n\n"
+            await asyncio.sleep(0.5)
+
+    return StreamingResponse(
+        generator(),
+        media_type="text/event-stream",
+        headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no", "Connection": "keep-alive"},
+    )
