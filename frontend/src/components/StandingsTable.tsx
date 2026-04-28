@@ -44,9 +44,7 @@ export default function StandingsTable({ standings, drivers }: Props) {
             const accent = POSITION_ACCENT[pos];
             const driver = drivers.find((d) => d.driver_id === s.driver_id);
             const teamColor = driver ? getTeamColor(driver.constructor_id) : "#ffffff";
-            const displayCode = driver
-              ? driver.driver_code
-              : s.driver_id.split("_").map((w) => w[0].toUpperCase() + w.slice(1)).join(" ");
+            const displayCode = driver ? driver.driver_code : toDisplayName(s.driver_id);
 
             return (
               <tr

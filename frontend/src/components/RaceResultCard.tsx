@@ -45,12 +45,12 @@ export default function RaceResultCard({ result, drivers }: Props) {
             ? driver.driver_code
             : p.driver_id.split("_").pop()?.toUpperCase() ?? "???";
           return (
-            <div key={p.driver_id} className="flex items-center gap-2">
+            <div key={p.position} className="flex items-center gap-2">
               <span
                 className="text-xs font-bold font-mono w-5 shrink-0"
-                style={{ color: PODIUM_COLORS[i] }}
+                style={{ color: PODIUM_COLORS[p.position - 1] }}
               >
-                {PODIUM_LABELS[i]}
+                {PODIUM_LABELS[p.position - 1]}
               </span>
               <div
                 className="w-1 h-4 rounded-full shrink-0"
