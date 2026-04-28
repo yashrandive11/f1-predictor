@@ -7,6 +7,8 @@ DATA_DIR = _BASE / "data"
 CURRENT_DIR = DATA_DIR / "current"
 HISTORICAL_DIR = DATA_DIR / "historical"
 MODEL_DIR = _BASE / "model_artifacts"
+TRACK_PATHS_DIR = Path(__file__).parent / "track_paths"
+TRACK_PATHS_DIR.mkdir(parents=True, exist_ok=True)
 STATE_FILE = CURRENT_DIR / "state.json"
 COMPLETED_RACES = CURRENT_DIR / "completed_races.json"
 

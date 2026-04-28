@@ -71,3 +71,26 @@ async def is_session_live(session_key: int) -> bool:
         return start <= now <= end
     except Exception:
         return False
+
+
+async def get_car_positions(session_key: int) -> list:
+    """Fetch latest location for all drivers; returns one entry per driver (most recent)."""
+    try:
+        data = await _get("/location", {"session_key": session_key})
+        latest: dict[int, dict] = {}
+        for entry in data:
+            d = entry.get("driver_number")
+            if d:
+                latest[d] = entry
+        return list(latest.values())
+    except Exception:
+        return []
+
+
+async def get_session_schedule(year: int, circuit_short_name: str) -> list:
+    """Fetch all sessions for a race weekend by year and circuit_short_name."""
+    try:
+        data = await _get("/sessions", {"year": year, "circuit_short_name": circuit_short_name})
+        return data or []
+    except Exception:
+        return []
