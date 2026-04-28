@@ -1,6 +1,10 @@
 import type { DriverStat, Driver } from "@/lib/types";
 import { getTeamColor } from "@/lib/teamColors";
 
+function toDisplayName(driverId: string): string {
+  return driverId.split("_").map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(" ");
+}
+
 interface Props {
   standings: DriverStat[];
   drivers: Driver[];
@@ -62,7 +66,10 @@ export default function StandingsTable({ standings, drivers }: Props) {
                       className="w-2 h-2 rounded-full shrink-0"
                       style={{ backgroundColor: teamColor }}
                     />
-                    <span className="font-mono font-bold text-white">{displayCode}</span>
+                    <div>
+                      <span className="font-mono font-bold text-white">{displayCode}</span>
+                      <div className="text-white/40 text-xs">{toDisplayName(s.driver_id)}</div>
+                    </div>
                   </div>
                 </td>
                 <td className="py-2 pr-4 text-right font-mono font-bold text-white">{s.points}</td>
