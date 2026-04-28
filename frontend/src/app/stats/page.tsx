@@ -21,6 +21,7 @@ export default function StatsPage() {
   const [drivers, setDrivers] = useState<Driver[]>([]);
   const [race, setRace] = useState<Race | null>(null);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     Promise.all([
@@ -35,6 +36,8 @@ export default function StatsPage() {
       setRecords(circuitRes.records);
       setDrivers(driversRes.drivers);
       setRace(predictionsRes.race);
+    }).catch(() => {
+      setError("Failed to load stats. Please try again.");
     }).finally(() => {
       setLoading(false);
     });
@@ -44,6 +47,14 @@ export default function StatsPage() {
     return (
       <div className="bg-[#080808] min-h-screen text-white flex items-center justify-center">
         <p className="text-white/30 text-sm">Loading stats...</p>
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className="bg-[#080808] min-h-screen text-white flex items-center justify-center">
+        <p className="text-red-400/70 text-sm">{error}</p>
       </div>
     );
   }
