@@ -1,16 +1,12 @@
 "use client";
 import { motion } from "framer-motion";
-import type { Prediction } from "@/lib/types";
 
 interface Props {
   driverNumber: number;
-  driverCode: string;
-  constructorId: string;
   color: string;
   cx: number;
   cy: number;
   isLive: boolean;
-  prediction?: Prediction;
   onHover: (driverNumber: number | null, cx: number, cy: number) => void;
 }
 

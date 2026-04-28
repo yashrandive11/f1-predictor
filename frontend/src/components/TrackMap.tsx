@@ -105,13 +105,10 @@ export default function TrackMap({ circuitId, positions, drivers, predictions, i
             <DriverDot
               key={driver.number}
               driverNumber={driver.number}
-              driverCode={driver.driver_code}
-              constructorId={driver.constructor_id}
               color={getTeamColor(driver.constructor_id)}
               cx={pos.x * svgSize.w}
               cy={pos.y * svgSize.h}
               isLive={isLive}
-              prediction={predictions.find((p) => p.driver_id === driver.driver_id)}
               onHover={handleHover}
             />
           );
