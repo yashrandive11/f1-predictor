@@ -73,3 +73,45 @@ export interface LivePositionsResponse {
   session_type: string | null;
   is_live: boolean;
 }
+
+export interface DriverStat {
+  driver_id: string;
+  wins: number;
+  podiums: number;
+  points: number;
+  races: number;
+}
+
+export interface DriverStatsResponse {
+  standings: DriverStat[];
+}
+
+export interface CircuitRecord {
+  name: string;
+  driver: string;
+  time: string;
+  year: number;
+}
+
+export interface CircuitRecordsResponse {
+  records: Record<string, CircuitRecord>;
+}
+
+export interface RaceResultEntry {
+  driver_id: string;
+  position: number;
+  constructor_id?: string;
+}
+
+export interface RaceResult {
+  round: number;
+  circuit_id: string;
+  name?: string;
+  date?: string;
+  results: RaceResultEntry[];
+  ts: string;
+}
+
+export interface RaceResultsResponse {
+  results: RaceResult[];
+}

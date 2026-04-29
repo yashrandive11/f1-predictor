@@ -53,6 +53,7 @@ export function useLiveStream(): LiveStreamState {
 
     es.onerror = () => {
       setIsConnected(false);
+      setIsLive(false);
       es.close();
       esRef.current = null;
       const delay = retryDelayRef.current;

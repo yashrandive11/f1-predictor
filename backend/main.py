@@ -19,6 +19,7 @@ from state_manager import (
 )
 from predictor import F1Predictor
 from scheduler import start_scheduler, stop_scheduler, get_status as sched_status
+from circuit_records import CIRCUIT_RECORDS
 
 logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s: %(message)s")
 log = logging.getLogger("f1.api")
@@ -231,6 +232,25 @@ def driver_stats():
             stats[d]["podiums"] += 1 if pos <= 3 else 0
             stats[d]["races"] += 1
     return {"standings": sorted(stats.values(), key=lambda x: x["points"], reverse=True)}
+
+
+@app.get("/api/stats/race-results")
+def race_results():
+    completed = get_completed_races()
+    enriched = []
+    for race in completed:
+        cal_race = next((r for r in CALENDAR_2026 if r["round"] == race.get("round")), None)
+        enriched.append({
+            **race,
+            "name": cal_race["name"] if cal_race else f"Round {race.get('round')}",
+            "date": cal_race["date"] if cal_race else None,
+        })
+    return {"results": enriched}
+
+
+@app.get("/api/stats/circuit-records")
+def circuit_records_endpoint():
+    return {"records": CIRCUIT_RECORDS}
 
 
 # ---- Tracks ----

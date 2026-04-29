@@ -72,6 +72,24 @@ async def _auto_advance_calendar():
             log.info("Auto-advanced calendar to round %d", rnd + 1)
 
 
+async def _refresh_predictions():
+    from state_manager import get_state, save_state, build_race_entries, get_current_race
+    from predictor import F1Predictor
+    race = get_current_race()
+    if not race or not F1Predictor().is_trained():
+        return
+    state = get_state()
+    if state.get("phase") in ("race", "post_race"):
+        return
+    q_results = state.get("qualifying_results") or None
+    entries = build_race_entries(race["circuit_id"], q_results)
+    pred = F1Predictor.load().predict(entries)
+    state["predictions"] = pred
+    state["last_updated"] = datetime.utcnow().isoformat()
+    save_state(state)
+    log.info("Daily prediction refresh for %s", race["name"])
+
+
 async def _maybe_retrain():
     from state_manager import get_completed_races
     from predictor import F1Predictor
@@ -97,6 +115,7 @@ def start_scheduler():
     _scheduler = AsyncIOScheduler(timezone="UTC")
     _scheduler.add_job(_poll_openf1, IntervalTrigger(seconds=POLL_INTERVAL_SECONDS), id="openf1_poll")
     _scheduler.add_job(_auto_advance_calendar, CronTrigger(hour=3, minute=0), id="calendar_advance")
+    _scheduler.add_job(_refresh_predictions, CronTrigger(hour=6, minute=0), id="prediction_refresh")
     _scheduler.add_job(_maybe_retrain, CronTrigger(hour=4, minute=0), id="retrain_check")
     _scheduler.start()
     log.info("Scheduler started (poll interval=%ds)", POLL_INTERVAL_SECONDS)
