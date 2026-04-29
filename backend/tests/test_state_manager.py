@@ -7,14 +7,14 @@ def test_get_current_race_returns_next_upcoming_race(monkeypatch):
         state_manager,
         "date",
         type("FakeDate", (), {
-            "today": staticmethod(lambda: date(2026, 5, 5)),
+            "today": staticmethod(lambda: date(2026, 4, 30)),
             "fromisoformat": staticmethod(date.fromisoformat),
         })(),
     )
     race = state_manager.get_current_race()
     assert race is not None
-    # On 2026-05-05, round 5 (Chinese GP, 2026-05-03) is past;
-    # round 6 (Miami GP, 2026-05-10) is the next upcoming race
+    # On 2026-04-30, round 5 (Chinese GP, 2026-04-26) is past;
+    # round 6 (Miami GP, 2026-05-01) is the next upcoming race
     assert race["round"] == 6
 
 
